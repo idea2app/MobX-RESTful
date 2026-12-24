@@ -25,9 +25,7 @@ describe('List model', () => {
             const [_, organization] = this.baseURI.split('/');
             const { body: org } = await this.client.get<Organization>(`orgs/${organization}`);
 
-            if (!body || !org) throw new Error('Response body is missing');
-
-            return { pageData: body, totalCount: org.public_repos };
+            return { pageData: body!, totalCount: org!.public_repos };
         }
     }
     describe('Single List model', () => {
@@ -170,34 +168,30 @@ describe('List model', () => {
             async *getOrgRepos() {
                 const { body: org } = await this.client.get<Organization>('orgs/idea2app');
 
-                if (!org) throw new Error('Response body is missing');
-                this.totalCount = org.public_repos;
+                this.totalCount = org!.public_repos;
 
                 for (let i = 1; ; i++) {
                     const { body } = await this.client.get<Repository[]>(
                         'orgs/idea2app/repos?page=' + i
                     );
-                    if (!body) throw new Error('Response body is missing');
-                    if (!body[0]) break;
+                    if (!body![0]) break;
 
-                    yield* body;
+                    yield* body!;
                 }
             }
 
             async *getUserRepos() {
                 const { body: user } = await this.client.get<User>('users/TechQuery');
 
-                if (!user) throw new Error('Response body is missing');
-                this.totalCount = user.public_repos;
+                this.totalCount = user!.public_repos;
 
                 for (let i = 1; ; i++) {
                     const { body } = await this.client.get<Repository[]>(
                         'users/TechQuery/repos?page=' + i
                     );
-                    if (!body) throw new Error('Response body is missing');
-                    if (!body[0]) break;
+                    if (!body![0]) break;
 
-                    yield* body;
+                    yield* body!;
                 }
             }
 

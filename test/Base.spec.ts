@@ -1,6 +1,5 @@
 import { describe, it } from 'node:test';
 import { expect } from 'expect';
-import { spyOn } from 'jest-mock';
 import { sleep } from 'web-utility';
 
 import { BaseModel, BaseListModel } from '../source/Base';
@@ -8,27 +7,6 @@ import { toggle } from '../source/utility';
 import { client } from './service';
 
 describe('Base model', () => {
-    it('rejects a response without a body', async () => {
-        class SimpleListModel extends BaseListModel<{ id: number }> {
-            client = client;
-            baseURI = 'items';
-        }
-        const request = spyOn(client, 'get').mockImplementation(
-            async () =>
-                ({
-                    body: undefined
-                }) as Awaited<ReturnType<typeof client.get>>
-        );
-
-        try {
-            await expect(new SimpleListModel().getOne(1)).rejects.toThrow(
-                'Response body is missing'
-            );
-        } finally {
-            request.mockRestore();
-        }
-    });
-
     it('should toggle Numeric fields with Async method called', async () => {
         class SimpleModel extends BaseModel {
             @toggle('downloading')

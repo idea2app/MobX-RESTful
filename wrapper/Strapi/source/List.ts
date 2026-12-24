@@ -87,11 +87,10 @@ export abstract class StrapiListModel<
                 encodeValuesOnly: true
             })}`
         );
-        if (!body?.meta) throw new Error('Response body or pagination metadata is missing');
 
         return {
-            pageData: body.data.map(item => this.normalize(item)),
-            totalCount: body.meta.pagination.total
+            pageData: body!.data.map(item => this.normalize(item)),
+            totalCount: body!.meta?.pagination.total
         };
     }
 }

@@ -54,7 +54,7 @@ export interface PersistMeta<V = any, S = any> {
  * @private
  */
 export interface PersistBox<V = any, S = any> {
-    value: V | S | undefined;
+    value?: V | S;
     expireAt?: number;
 }
 

@@ -27,10 +27,7 @@ describe('Persist base', () => {
 
         @persist({
             set: text => new Blob([text]),
-            get: blob => {
-                if (!blob) throw new Error('Persisted blob is missing');
-                return blob.text();
-            }
+            get: blob => blob!.text()
         })
         @observable
         accessor file = '';
@@ -76,9 +73,7 @@ describe('Persist base', () => {
         await sleep();
 
         const saved = await get<PersistBox<string, Blob>>('Test-file');
-
-        if (!saved) throw new Error('Persisted file is missing');
-        const { value } = saved;
+        const { value } = saved!;
 
         expect(value).toBeInstanceOf(Blob);
         expect(await (value as Blob).text()).toBe('Test');
@@ -96,9 +91,7 @@ describe('Persist base', () => {
         await sleep(1);
 
         const saved = await get<PersistBox>('Test-token');
-
-        if (!saved) throw new Error('Persisted token is missing');
-        const { value } = saved;
+        const { value } = saved!;
 
         expect(value).toBe('xyz');
 

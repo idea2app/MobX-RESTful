@@ -12,9 +12,7 @@ export abstract class SupabaseListModel<
             ? this.client.patch<D>(`${this.baseURI}?id=eq.${id}`, data, header)
             : this.client.post<D>(this.baseURI, data, header));
 
-        if (body === undefined) throw new Error('Response body is missing');
-
-        return (this.currentOne = body);
+        return (this.currentOne = body!);
     }
 
     /**
@@ -33,10 +31,8 @@ export abstract class SupabaseListModel<
             `${this.baseURI}?${buildURLData({ ...query, select: '*' })}`,
             { Range: `${start}-${end}`, Prefer: 'count=exact' }
         );
-        if (body === undefined) throw new Error('Response body is missing');
-
         const [, count] = (headers['Content-Range'] as string).split('/');
 
-        return { totalCount: +count, pageData: body };
+        return { totalCount: +count, pageData: body! };
     }
 }

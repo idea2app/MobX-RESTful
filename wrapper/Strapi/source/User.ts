@@ -90,9 +90,7 @@ export class UserModel<
     async getOne(id: IDType) {
         const { body } = await this.client.get<D>(`users/${id}`);
 
-        if (body === undefined) throw new Error('Response body is missing');
-
-        return (this.currentOne = body);
+        return (this.currentOne = body!);
     }
 
     @toggle('uploading')
@@ -112,10 +110,7 @@ export class UserModel<
             this.client.get<number>(`${this.baseURI}/count?${query}`),
             this.client.get<D[]>(`${this.baseURI}?${query}`)
         ]);
-        if (pageData === undefined || totalCount === undefined)
-            throw new Error('Response body is missing');
-
-        return { pageData, totalCount };
+        return { pageData: pageData!, totalCount };
     }
 
     @toggle('uploading')

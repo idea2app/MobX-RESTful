@@ -32,7 +32,7 @@ npm install koajax mobx mobx-restful
     "compilerOptions": {
         "target": "ES6",
         "module": "ESNext",
-        "moduleResolution": "Bundler",
+        "moduleResolution": "bundler",
         "useDefineForClassFields": true,
         "experimentalDecorators": false,
         "jsx": "react-jsx"
@@ -42,7 +42,7 @@ npm install koajax mobx mobx-restful
 
 ### Latest async operation
 
-`latest`, inspired by [Redux-Saga's `takeLatest`](https://redux-saga.js.org/docs/api/#takelatestpattern-saga-args),
+`latest`, inspired by [Redux-Saga's `takeLatest`][12],
 wraps a generator in a MobX flow. A new call cancels the previous call of the same
 wrapped function, so an older result cannot overwrite the latest state.
 
@@ -69,7 +69,7 @@ define it as an instance field to isolate model instances.
 
 ### Tests
 
-`npm test` uses the Node.js test runner with SWC and jsdom. Tests can use
+`npm test` type-checks the tests before using the Node.js test runner with SWC and jsdom. Tests can use
 Jest-style `describe`, `it`, `test` and lifecycle hooks imported from `node:test`,
 `expect` from `expect`, and `jest.fn` / `jest.spyOn` from `jest-mock`.
 Jest's module mocking and fake timer APIs are not provided.
@@ -363,26 +363,26 @@ export class PartyGiftPage extends HTMLElement {
 
 ## Wrapper
 
-1. [Strapi v4/5](https://github.com/idea2app/MobX-RESTful/blob/main/wrapper/Strapi)
-2. [Supabase (PostgREST)](https://github.com/idea2app/MobX-RESTful/blob/main/wrapper/Supabase)
-3. [GitHub](https://github.com/idea2app/MobX-GitHub)
-4. [Lark/FeiShu](https://github.com/idea2app/MobX-Lark)
+1. [Strapi v4/5][13]
+2. [Supabase (PostgREST)][14]
+3. [GitHub][15]
+4. [Lark/FeiShu][16]
 
 ## Utility
 
-1. [Data Migrator](https://github.com/idea2app/MobX-RESTful-migrator)
+1. [Data Migrator][17]
 2. [File Downloader][9]
 
 ## Component
 
-1. [Table, List & Form suite](https://github.com/idea2app/MobX-RESTful-table)
+1. [Table, List & Form suite][18]
 
 ## Scaffold
 
-1.  Client-side Rendering (React): https://github.com/idea2app/React-MobX-Bootstrap-ts
-2.  Client-side Rendering (Vue): https://github.com/idea2app/Vue-MobX-Prime-ts
-3.  Server-side Rendering (React): https://github.com/idea2app/Next-Bootstrap-ts
-4.  Cross-end App (React): https://github.com/idea2app/Taro-Vant-MobX-ts
+1.  Client-side Rendering (React): [https://github.com/idea2app/React-MobX-Bootstrap-ts][19]
+2.  Client-side Rendering (Vue): [https://github.com/idea2app/Vue-MobX-Prime-ts][20]
+3.  Server-side Rendering (React): [https://github.com/idea2app/Next-Bootstrap-ts][21]
+4.  Cross-end App (React): [https://github.com/idea2app/Taro-Vant-MobX-ts][22]
 
 ## Limitation
 
@@ -399,3 +399,14 @@ export class PartyGiftPage extends HTMLElement {
 [9]: https://github.com/idea2app/MobX-downloader
 [10]: https://github.com/EasyWebApp/cell-router
 [11]: https://github.com/microsoft/TypeScript/issues/39752#issuecomment-1239810720
+[12]: https://redux-saga.js.org/docs/api/#takelatestpattern-saga-args
+[13]: https://github.com/idea2app/MobX-RESTful/blob/main/wrapper/Strapi
+[14]: https://github.com/idea2app/MobX-RESTful/blob/main/wrapper/Supabase
+[15]: https://github.com/idea2app/MobX-GitHub
+[16]: https://github.com/idea2app/MobX-Lark
+[17]: https://github.com/idea2app/MobX-RESTful-migrator
+[18]: https://github.com/idea2app/MobX-RESTful-table
+[19]: https://github.com/idea2app/React-MobX-Bootstrap-ts
+[20]: https://github.com/idea2app/Vue-MobX-Prime-ts
+[21]: https://github.com/idea2app/Next-Bootstrap-ts
+[22]: https://github.com/idea2app/Taro-Vant-MobX-ts

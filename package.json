@@ -88,7 +88,7 @@
     },
     "scripts": {
         "prepare": "husky",
-        "test": "lint-staged && cross-env SWCRC=true node --require @swc-node/register --require fake-indexeddb/auto --require global-jsdom/register --test --test-timeout=20000 \"test/*.spec.ts\"",
+        "test": "lint-staged  &&  tsc --noEmit -p test/tsconfig.json  &&  cross-env SWCRC=true node --require @swc-node/register --require fake-indexeddb/auto --require global-jsdom/register --test --test-timeout=20000 \"test/*.spec.ts\"",
         "pack-dist": "tsc --emitDeclarationOnly  &&  parcel build --no-cache",
         "build": "rm -rf .parcel-cache/ dist/ docs/  &&  typedoc source/  &&  npm run pack-dist",
         "start": "typedoc source/  &&  open-cli docs/index.html",

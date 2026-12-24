@@ -28,12 +28,8 @@ export function latest<T, A extends any[], R>(
         else {
             pending = result;
             result.then(
-                () => {
-                    if (pending === result) pending = undefined;
-                },
-                () => {
-                    if (pending === result) pending = undefined;
-                }
+                () => pending === result && (pending = undefined),
+                () => pending === result && (pending = undefined)
             );
         }
         return result;
