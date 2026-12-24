@@ -52,14 +52,20 @@ export function toggleNotification<T extends BaseModel>(
 /**
  * Run only the latest invocation of a generator, cancelling the previous MobX flow.
  */
+export type LatestFunction<T, A extends any[], R> = ((
+    this: T,
+    ...args: A
+) => CancellablePromise<R>) & {
+    cancel(): void;
+};
+
 export function latest<T, A extends any[], R>(
     generator: (this: T, ...args: A) => Generator<any, R, any>
-) {
-    const run = flow(generator);
+): LatestFunction<T, A, R> {
     let revision = 0;
-    let pending: CancellablePromise<R> | undefined;
+    let pending: { cancel(): void } | undefined;
 
-    return function (this: T, ...args: A): CancellablePromise<R> {
+    const invoke = function (this: T, ...args: A): CancellablePromise<R> {
         const current = ++revision;
         const previous = pending;
 
@@ -71,17 +77,146 @@ export function latest<T, A extends any[], R>(
                 throw new FlowCancellationError();
             })();
 
+        let executing = false;
+        let finished = false;
+        let settled = false;
+        let cancelled = false;
+        let delivered = false;
+        let cancelFlow: (() => void) | undefined;
+
+        const flush = () => {
+            if (cancelled && !executing && !settled && !delivered && cancelFlow) {
+                delivered = true;
+                cancelFlow();
+            }
+        };
+        const task = {
+            cancel() {
+                if (settled || cancelled) return;
+                cancelled = true;
+                flush();
+            }
+        };
+        pending = task;
+
+        const run = flow(function* (this: T, ...args: A): Generator<any, R, any> {
+            const iterator = generator.apply(this, args);
+            const step = (advance: () => IteratorResult<any, R>) => {
+                executing = true;
+                try {
+                    const result = advance();
+                    finished = !!result.done;
+
+                    if (cancelled && !delivered && finished) {
+                        Promise.resolve(result.value).then(undefined, () => {});
+                        throw new FlowCancellationError();
+                    }
+
+                    return result;
+                } catch (error) {
+                    finished = true;
+                    throw error;
+                } finally {
+                    executing = false;
+                    // Let MobX register the yielded promise before cancelling it.
+                    if (cancelled && !finished && !delivered) Promise.resolve().then(flush);
+                }
+            };
+            const next = iterator.next.bind(iterator);
+            const throwError = iterator.throw.bind(iterator);
+            const finish = iterator.return.bind(iterator);
+
+            const guarded = Object.assign(iterator, {
+                next: (value: any) => step(() => next(value)),
+                throw: (error: any) => step(() => throwError(error)),
+                return: (value: R) => step(() => finish(value))
+            });
+            const value: R = yield* guarded;
+            const returned: unknown = value;
+
+            // A returned thenable must remain cancellable until it settles.
+            if (
+                returned !== null &&
+                (typeof returned === 'object' || typeof returned === 'function') &&
+                'then' in returned &&
+                typeof returned.then === 'function'
+            )
+                return yield returned;
+
+            return value;
+        });
         const result = run.apply(this, args);
 
-        if (current !== revision) result.cancel();
-        else {
-            pending = result;
-            result.then(
-                () => pending === result && (pending = undefined),
-                () => pending === result && (pending = undefined)
-            );
-        }
+        cancelFlow = result.cancel.bind(result);
+        result.cancel = task.cancel;
+        flush();
+
+        result.then(
+            () => {
+                settled = true;
+                if (pending === task) pending = undefined;
+            },
+            () => {
+                settled = true;
+                if (pending === task) pending = undefined;
+            }
+        );
         return result;
+    };
+
+    return Object.assign(invoke, {
+        cancel() {
+            revision++;
+            const previous = pending;
+            pending = undefined;
+            previous?.cancel();
+        }
+    });
+}
+
+/**
+ * Group independently latest-only functions for explicit cancellation.
+ */
+export function latestScope() {
+    const tasks = new Set<{ cancel(): void }>();
+
+    return {
+        wrap<T, A extends any[], R>(
+            generator: (this: T, ...args: A) => Generator<any, R, any>
+        ): LatestFunction<T, A, R> {
+            const run = latest(generator);
+            let invocation = 0;
+
+            const invoke = function (this: T, ...args: A) {
+                const current = ++invocation;
+                let result: CancellablePromise<R> | undefined;
+                let cancelled = false;
+                const task = {
+                    cancel() {
+                        cancelled = true;
+                        if (result) result.cancel();
+                        else if (current === invocation) run.cancel();
+                    }
+                };
+                tasks.add(task);
+
+                result = run.apply(this, args);
+
+                if (cancelled) result.cancel();
+
+                result.then(
+                    () => tasks.delete(task),
+                    () => tasks.delete(task)
+                );
+                return result;
+            };
+            return Object.assign(invoke, { cancel: run.cancel });
+        },
+        cancel() {
+            const pending = [...tasks];
+            tasks.clear();
+            for (const task of pending) task.cancel();
+        }
     };
 }
 

@@ -67,6 +67,36 @@ prevents it from resuming normally, but does not abort an ordinary underlying
 promise or wait for asynchronous cleanup. Each wrapper tracks its own calls;
 define it as an instance field to isolate model instances.
 
+Call `search.cancel()` to cancel its current invocation without starting another.
+For several independent operations that must also support a shared reset, use
+`latestScope`:
+
+```typescript
+import { latestScope } from 'mobx-restful';
+
+class SessionModel {
+    private readonly tasks = latestScope();
+
+    restore = this.tasks.wrap(function* (this: SessionModel) {
+        return yield restoreSession();
+    });
+
+    signIn = this.tasks.wrap(function* (this: SessionModel) {
+        return yield signIn();
+    });
+
+    reset() {
+        this.tasks.cancel();
+    }
+}
+```
+
+Calling a scoped function cancels only its own previous invocation. Cancelling
+the scope cancels all invocations active at that moment; tasks started by their
+cleanup are not included. Cancellation requested during synchronous generator
+execution takes effect when the generator yields or returns. Code that modifies
+shared state in `finally` must still check whether the task is current.
+
 ### Tests
 
 `npm test` type-checks the tests before using the Node.js test runner with SWC and jsdom. Tests can use
@@ -371,7 +401,7 @@ export class PartyGiftPage extends HTMLElement {
 ## Utility
 
 1. [Data Migrator](https://github.com/idea2app/MobX-RESTful-migrator)
-2. [File Downloader](https://github.com/idea2app/MobX-downloader)
+2. [File Downloader][9]
 
 ## Component
 
