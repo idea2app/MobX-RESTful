@@ -1,6 +1,6 @@
 {
     "name": "mobx-strapi",
-    "version": "0.8.1",
+    "version": "0.8.2",
     "license": "LGPL-3.0",
     "author": "shiy2008@gmail.com",
     "description": "MobX SDK for Strapi headless CMS",
@@ -20,13 +20,13 @@
     "types": "dist/index.d.ts",
     "main": "dist/index.js",
     "dependencies": {
-        "@swc/helpers": "^0.5.23",
+        "@swc/helpers": "^0.5.24",
         "idb-keyval": "^6.3.0",
-        "koajax": "^3.3.0",
+        "koajax": "^3.3.4",
         "mobx-restful": "workspace:^",
-        "qs": "^6.15.3",
+        "qs": "^6.17.2",
         "regenerator-runtime": "^0.14.1",
-        "web-utility": "^4.7.2"
+        "web-utility": "^4.8.4"
     },
     "peerDependencies": {
         "mobx": ">=6.11"
@@ -37,9 +37,9 @@
         "@parcel/transformer-typescript-tsc": "~2.16.4",
         "@parcel/transformer-typescript-types": "~2.16.4",
         "@types/qs": "^6.15.1",
-        "mobx": "^7.0.0",
+        "mobx": "^7.1.8",
         "parcel": "~2.16.4",
-        "typescript": "~5.9.3"
+        "typescript": "~6.0.3"
     },
     "browserslist": "> 0.5%, last 2 versions, not dead, IE 11",
     "targets": {

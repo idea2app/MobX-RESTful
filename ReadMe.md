@@ -39,6 +39,40 @@ npm install koajax mobx mobx-restful
 }
 ```
 
+### Latest async operation
+
+`takeLatest`, named after [Redux-Saga's `takeLatest`](https://redux-saga.js.org/docs/api/#takelatestpattern-saga-args),
+wraps a generator in a MobX flow. A new call cancels the previous call of the same
+wrapped function, so an older result cannot overwrite the latest state.
+
+```typescript
+import { observable } from 'mobx';
+import { takeLatest } from 'mobx-restful';
+
+class SearchModel {
+    @observable accessor result = '';
+
+    search = takeLatest(function* (this: SearchModel, request: Promise<string>) {
+        const result: string = yield request;
+        return (this.result = result);
+    });
+}
+```
+
+The returned promise has MobX's `cancel()` method. Cancelled calls reject with
+`FlowCancellationError`; use `isFlowCancellationError` from MobX when handling
+expected cancellations. Cancellation runs the generator's `finally` block and
+prevents it from resuming normally, but does not abort an ordinary underlying
+promise or wait for asynchronous cleanup. Each wrapper tracks its own calls;
+define it as an instance field to isolate model instances.
+
+### Tests
+
+`npm test` uses the Node.js test runner with SWC and jsdom. Tests can use
+Jest-style `describe`, `it`, `test` and lifecycle hooks imported from `node:test`,
+`expect` from `expect`, and `jest.fn` / `jest.spyOn` from `jest-mock`.
+Jest's module mocking and fake timer APIs are not provided.
+
 ### Simple List
 
 #### `model/client.ts`
@@ -358,7 +392,7 @@ export class PartyGiftPage extends HTMLElement {
 [3]: https://en.wikipedia.org/wiki/Representational_state_transfer
 [4]: https://libraries.io/npm/mobx-restful
 [5]: https://github.com/idea2app/MobX-RESTful/actions/workflows/main.yml
-[6]: https://www.npmjs.com/package/mobx-restful
+[6]: https://npm.im/mobx-restful
 [7]: https://github.com/EasyWebApp/WebCell
 [8]: https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API
 [9]: https://github.com/idea2app/MobX-downloader

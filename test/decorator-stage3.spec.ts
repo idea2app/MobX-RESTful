@@ -1,7 +1,9 @@
 import 'core-js/stable/structured-clone';
 import 'fake-indexeddb/auto';
 
+import { describe, it } from 'node:test';
 import { Blob } from 'buffer';
+import { expect } from 'expect';
 import { get } from 'idb-keyval';
 import { observable } from 'mobx';
 import { sleep } from 'web-utility';
