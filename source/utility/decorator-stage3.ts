@@ -54,12 +54,12 @@ export interface PersistMeta<V = any, S = any> {
  * @private
  */
 export interface PersistBox<V = any, S = any> {
-    value: V | S;
+    value: V | S | undefined;
     expireAt?: number;
 }
 
 export class PersistNode<V = any, S = any> implements PersistMeta<V, S> {
-    key: string;
+    key!: string;
     value?: V | S;
     set?: (value: V) => S | Promise<S>;
     get?: (value?: S) => V | Promise<V>;
@@ -86,7 +86,7 @@ export class PersistNode<V = any, S = any> implements PersistMeta<V, S> {
         const { set } = await import('idb-keyval'),
             data: PersistBox<V, S> = {
                 value: this.value,
-                expireAt: this.expireIn + Date.now()
+                expireAt: (this.expireIn ?? NaN) + Date.now()
             };
         return set(`${storeKey}-${this.key}`, data);
     }
@@ -155,10 +155,10 @@ export async function restore<T extends object>(classInstance: T, storeKey: stri
         if (value != null) {
             Reflect.set(classInstance, key, value);
 
-            restoredData[key] = value;
+            Reflect.set(restoredData, key, value);
         }
         item.disposer = reaction(
-            () => classInstance[key],
+            () => Reflect.get(classInstance, key),
             value => item.save(storeKey, value)
         );
     }

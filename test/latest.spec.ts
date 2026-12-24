@@ -3,7 +3,7 @@ import { expect } from 'expect';
 import * as jest from 'jest-mock';
 import { configure, observable } from 'mobx';
 
-import { takeLatest } from '../source';
+import { latest } from '../source';
 
 function deferred<T>() {
     let resolve: (value: T) => void;
@@ -15,14 +15,14 @@ function deferred<T>() {
     return { promise, resolve: resolve!, reject: reject! };
 }
 
-describe('takeLatest', () => {
+describe('latest', () => {
     it('cancels the previous flow and preserves this, arguments and MobX actions', async () => {
         configure({ enforceActions: 'always' });
 
         class Model {
             @observable accessor state = '';
 
-            load = takeLatest(function* (this: Model, request: Promise<string>, suffix: string) {
+            load = latest(function* (this: Model, request: Promise<string>, suffix: string) {
                 const data: string = yield request;
                 return (this.state = data + suffix);
             });
@@ -47,7 +47,7 @@ describe('takeLatest', () => {
 
     it('runs cleanup and rejects promptly even when the previous operation never settles', async () => {
         const cleanup = jest.fn();
-        const run = takeLatest(function* (request: Promise<string>) {
+        const run = latest(function* (request: Promise<string>) {
             try {
                 return yield request;
             } finally {
@@ -64,7 +64,7 @@ describe('takeLatest', () => {
 
     it('propagates rejected yields and allows generators to handle them', async () => {
         const error = new Error('failed');
-        const run = takeLatest(function* (request: Promise<string>) {
+        const run = latest(function* (request: Promise<string>) {
             try {
                 return yield request;
             } catch (reason) {
@@ -78,7 +78,7 @@ describe('takeLatest', () => {
 
     it('keeps independently wrapped methods and instances independent', async () => {
         class Model {
-            run = takeLatest(function* (request: Promise<string>) {
+            run = latest(function* (request: Promise<string>) {
                 return yield request;
             });
         }
@@ -95,9 +95,7 @@ describe('takeLatest', () => {
 
     it('does not start an obsolete invocation when cancellation starts another one', async () => {
         let newest: Promise<string>;
-        const run = takeLatest(function* (
-            value: string
-        ): Generator<Promise<string>, string, string> {
+        const run = latest(function* (value: string): Generator<Promise<string>, string, string> {
             if (value !== 'first') return value;
             try {
                 return yield new Promise<string>(() => {});

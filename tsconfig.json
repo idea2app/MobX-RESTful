@@ -1,13 +1,10 @@
 {
     "compilerOptions": {
         "target": "ES6",
-        "module": "UMD",
-        "moduleResolution": "Node",
+        "module": "ESNext",
+        "moduleResolution": "Bundler",
         "rootDir": "source",
-        "ignoreDeprecations": "6.0",
-        "strict": false,
         "esModuleInterop": true,
-        "downlevelIteration": true,
         "useDefineForClassFields": true,
         "skipLibCheck": true,
         "lib": ["ESNext", "DOM", "DOM.Iterable"],

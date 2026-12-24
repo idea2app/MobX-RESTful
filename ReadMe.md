@@ -31,7 +31,8 @@ npm install koajax mobx mobx-restful
 {
     "compilerOptions": {
         "target": "ES6",
-        "moduleResolution": "Node",
+        "module": "ESNext",
+        "moduleResolution": "Bundler",
         "useDefineForClassFields": true,
         "experimentalDecorators": false,
         "jsx": "react-jsx"
@@ -41,18 +42,18 @@ npm install koajax mobx mobx-restful
 
 ### Latest async operation
 
-`takeLatest`, named after [Redux-Saga's `takeLatest`](https://redux-saga.js.org/docs/api/#takelatestpattern-saga-args),
+`latest`, inspired by [Redux-Saga's `takeLatest`](https://redux-saga.js.org/docs/api/#takelatestpattern-saga-args),
 wraps a generator in a MobX flow. A new call cancels the previous call of the same
 wrapped function, so an older result cannot overwrite the latest state.
 
 ```typescript
 import { observable } from 'mobx';
-import { takeLatest } from 'mobx-restful';
+import { latest } from 'mobx-restful';
 
 class SearchModel {
     @observable accessor result = '';
 
-    search = takeLatest(function* (this: SearchModel, request: Promise<string>) {
+    search = latest(function* (this: SearchModel, request: Promise<string>) {
         const result: string = yield request;
         return (this.result = result);
     });

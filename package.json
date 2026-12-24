@@ -1,6 +1,6 @@
 {
     "name": "mobx-restful",
-    "version": "2.1.5",
+    "version": "2.2.0",
     "license": "LGPL-3.0",
     "author": "shiy2008@gmail.com",
     "description": "Common MobX abstract base Class & Decorator utilities for RESTful API",

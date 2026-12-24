@@ -36,9 +36,9 @@ export class UserModel<
 
         request.headers = {
             ...request.headers,
-            'Strapi-Response-Format': 'v4'
+            'Strapi-Response-Format': 'v4',
+            ...(this.jwt ? { Authorization: `Bearer ${this.jwt}` } : {})
         };
-        if (this.jwt) request.headers['Authorization'] = `Bearer ${this.jwt}`;
 
         return next();
     });
@@ -90,6 +90,8 @@ export class UserModel<
     async getOne(id: IDType) {
         const { body } = await this.client.get<D>(`users/${id}`);
 
+        if (body === undefined) throw new Error('Response body is missing');
+
         return (this.currentOne = body);
     }
 
@@ -110,6 +112,9 @@ export class UserModel<
             this.client.get<number>(`${this.baseURI}/count?${query}`),
             this.client.get<D[]>(`${this.baseURI}?${query}`)
         ]);
+        if (pageData === undefined || totalCount === undefined)
+            throw new Error('Response body is missing');
+
         return { pageData, totalCount };
     }
 

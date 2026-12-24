@@ -16,7 +16,7 @@ export const client = new HTTPClient({
 const { GITHUB_PAT } = process.env;
 
 client.use(({ request }, next) => {
-    (request.headers ||= {})['Authorization'] = `Bearer ${GITHUB_PAT}`;
+    request.headers = { ...request.headers, Authorization: `Bearer ${GITHUB_PAT}` };
 
     return next();
 });

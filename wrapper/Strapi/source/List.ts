@@ -38,7 +38,7 @@ export abstract class StrapiListModel<
             ])
         ) as D;
 
-        return { id, documentId, ...data } as D;
+        return Object.assign({ id, documentId }, data);
     }
 
     @toggle('downloading')
@@ -73,7 +73,7 @@ export abstract class StrapiListModel<
                     ? { [indexKey]: { $eq: value } }
                     : dateKeys.includes(key as TypeKeys<D, string>)
                       ? { $between: makeDateRange(value + '') }
-                      : { [key in operator ? operator[key] : '$eq']: value }
+                      : { [operator[key as keyof D] ?? '$eq']: value }
             ])
         ) as StrapiFilter<typeof indexKey>;
 
@@ -87,9 +87,11 @@ export abstract class StrapiListModel<
                 encodeValuesOnly: true
             })}`
         );
+        if (!body?.meta) throw new Error('Response body or pagination metadata is missing');
+
         return {
-            pageData: body!.data.map(item => this.normalize(item)),
-            totalCount: body!.meta.pagination.total
+            pageData: body.data.map(item => this.normalize(item)),
+            totalCount: body.meta.pagination.total
         };
     }
 }

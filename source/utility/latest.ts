@@ -3,7 +3,7 @@ import { CancellablePromise, flow, FlowCancellationError } from 'mobx';
 /**
  * Run only the latest invocation of a generator, cancelling the previous MobX flow.
  */
-export function takeLatest<T, A extends any[], R>(
+export function latest<T, A extends any[], R>(
     generator: (this: T, ...args: A) => Generator<any, R, any>
 ) {
     const run = flow(generator);
