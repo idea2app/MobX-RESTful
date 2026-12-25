@@ -5,40 +5,104 @@ import { BaseModel } from '../Base';
 import { Filter, ListModel, PageData } from '../List';
 import { DataObject, RESTClient } from './type';
 
+type AsyncMethod<T> = (this: T, ...data: any[]) => Promise<any>;
+
+function withCleanup<R>(invoke: () => Promise<R>, cleanup: () => void): Promise<R> {
+    try {
+        const pending = invoke();
+        const result = Promise.resolve(pending).finally(cleanup);
+
+        if (pending && 'cancel' in pending && typeof pending.cancel === 'function')
+            Object.assign(result, { cancel: pending.cancel.bind(pending) });
+
+        return result;
+    } catch (error) {
+        try {
+            cleanup();
+        } catch (cleanupError) {
+            return Promise.reject(cleanupError);
+        }
+        return Promise.reject(error);
+    }
+}
+
+function decorateAsyncMethod<T>(wrap: (origin: AsyncMethod<T>) => AsyncMethod<T>) {
+    function decorate(
+        origin: AsyncMethod<T>,
+        context: ClassMethodDecoratorContext<T, AsyncMethod<T>>
+    ): AsyncMethod<T>;
+    function decorate<M extends AsyncMethod<T>>(
+        origin: undefined,
+        context: ClassFieldDecoratorContext<T, M>
+    ): (this: T, origin: M) => M;
+    function decorate(
+        origin: AsyncMethod<T> | undefined,
+        context:
+            | ClassMethodDecoratorContext<T, AsyncMethod<T>>
+            | ClassFieldDecoratorContext<T, AsyncMethod<T>>
+    ) {
+        if (context.kind === 'field')
+            return function (this: T, value: AsyncMethod<T>) {
+                return Object.assign(wrap(value).bind(this), value);
+            };
+        if (!origin) throw new TypeError('Expected an async method');
+        return wrap(origin);
+    }
+    return decorate;
+}
+
 export function toggle<T extends BaseModel>(property: TypeKeys<T, boolean | number>) {
-    return (origin: (...data: any[]) => Promise<any>, {}: ClassMethodDecoratorContext) =>
-        async function (this: T, ...data: any[]) {
-            var value = Reflect.get(this, property);
+    return decorateAsyncMethod<T>(
+        origin =>
+            function (this: T, ...data: any[]) {
+                try {
+                    var value = Reflect.get(this, property);
 
-            Reflect.set(this, property, typeof value === 'number' ? ++value : true);
+                    Reflect.set(this, property, typeof value === 'number' ? ++value : true);
 
-            try {
-                return await origin.apply(this, data);
-            } finally {
-                value = Reflect.get(this, property);
+                    return withCleanup(
+                        () => origin.apply(this, data),
+                        () => {
+                            value = Reflect.get(this, property);
 
-                Reflect.set(this, property, typeof value === 'number' ? --value : false);
+                            Reflect.set(
+                                this,
+                                property,
+                                typeof value === 'number' ? --value : false
+                            );
+                        }
+                    );
+                } catch (error) {
+                    return Promise.reject(error);
+                }
             }
-        };
+    );
 }
 
 export function toggleNotification<T extends BaseModel>(
     message: string | ((instance: T) => string)
 ) {
-    return (origin: (...data: any[]) => Promise<any>, {}: ClassMemberDecoratorContext) =>
-        async function (this: T, ...data: any[]) {
-            const notification = Notification.requestPermission().then(permission => {
-                if (permission === 'granted')
-                    return new Notification(
-                        typeof message === 'function' ? message(this) : message
+    return decorateAsyncMethod<T>(
+        origin =>
+            function (this: T, ...data: any[]) {
+                try {
+                    const notification = Notification.requestPermission().then(permission => {
+                        if (permission === 'granted')
+                            return new Notification(
+                                typeof message === 'function' ? message(this) : message
+                            );
+                    });
+                    return withCleanup(
+                        () => origin.apply(this, data),
+                        () => {
+                            notification.then(notification => notification?.close());
+                        }
                     );
-            });
-            try {
-                return await origin.apply(this, data);
-            } finally {
-                notification.then(notification => notification?.close());
+                } catch (error) {
+                    return Promise.reject(error);
+                }
             }
-        };
+    );
 }
 
 export interface PersistMeta<V = any, S = any> {

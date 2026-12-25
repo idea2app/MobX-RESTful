@@ -3,9 +3,32 @@ import { expect } from 'expect';
 import * as jest from 'jest-mock';
 import { CancellablePromise, configure, observable } from 'mobx';
 
-import { latest, latestScope } from '../source';
+import { BaseModel, latest, latestScope, toggle } from '../source';
 
 describe('latest', () => {
+    it('keeps task and promise cancellation when decorated as a field', async () => {
+        class Model extends BaseModel {
+            @toggle('downloading')
+            load = latest(function* (request: Promise<string>) {
+                return yield request;
+            });
+        }
+        const model = new Model();
+        const first = model.load(new Promise<string>(() => {}));
+        const second = model.load(new Promise<string>(() => {}));
+
+        await expect(first).rejects.toMatchObject({ message: 'FLOW_CANCELLED' });
+        expect(model.downloading).toBe(1);
+        second.cancel();
+        await expect(second).rejects.toMatchObject({ message: 'FLOW_CANCELLED' });
+        expect(model.downloading).toBe(0);
+
+        const third = model.load(new Promise<string>(() => {}));
+        model.load.cancel();
+        await expect(third).rejects.toMatchObject({ message: 'FLOW_CANCELLED' });
+        expect(model.downloading).toBe(0);
+    });
+
     it('cancels the previous flow and preserves this, arguments and MobX actions', async () => {
         configure({ enforceActions: 'always' });
 

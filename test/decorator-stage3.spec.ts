@@ -5,19 +5,107 @@ import { describe, it } from 'node:test';
 import { Blob } from 'buffer';
 import { expect } from 'expect';
 import { get } from 'idb-keyval';
+import * as jest from 'jest-mock';
 import { observable } from 'mobx';
 import { sleep } from 'web-utility';
 
 import {
     BaseModel,
     destroy,
+    latest,
     ListModel,
     persist,
     PersistBox,
     persistList,
-    restore
+    restore,
+    toggleNotification
 } from '../source';
 import { client } from './service';
+
+describe('toggleNotification', () => {
+    it('supports detached instance functions and prototype methods', async () => {
+        const permission = Promise.withResolvers<NotificationPermission>();
+        const requestPermission = jest
+            .fn<() => Promise<NotificationPermission>>()
+            .mockReturnValueOnce(permission.promise)
+            .mockResolvedValueOnce('granted')
+            .mockResolvedValueOnce('denied')
+            .mockResolvedValue('granted');
+        const show = jest.fn();
+        const close = jest.fn();
+        const previous = Object.getOwnPropertyDescriptor(globalThis, 'Notification');
+
+        class TestNotification {
+            static requestPermission = requestPermission;
+
+            constructor(message: string) {
+                show(message);
+            }
+
+            close = close;
+        }
+        Object.defineProperty(globalThis, 'Notification', {
+            configurable: true,
+            writable: true,
+            value: TestNotification
+        });
+
+        try {
+            class Model extends BaseModel {
+                constructor(readonly name: string) {
+                    super();
+                }
+
+                @toggleNotification<Model>(model => model.name)
+                run = async (value: string) => `${this.name}: ${value}`;
+
+                @toggleNotification<Model>('method')
+                async fail() {
+                    throw new Error('failed');
+                }
+
+                @toggleNotification<Model>('latest')
+                pending = latest(function* () {
+                    yield new Promise(() => {});
+                });
+            }
+            const first = new Model('first');
+            const second = new Model('second');
+            const run = first.run;
+
+            await expect(run('value')).resolves.toBe('first: value');
+            expect(show).not.toHaveBeenCalled();
+            permission.resolve('granted');
+            await permission.promise;
+            await Promise.resolve();
+            expect(show).toHaveBeenCalledWith('first');
+            expect(close).toHaveBeenCalledTimes(1);
+
+            await expect(second.fail()).rejects.toThrow('failed');
+            await Promise.resolve();
+            expect(show).toHaveBeenCalledWith('method');
+            expect(close).toHaveBeenCalledTimes(2);
+
+            await expect(second.run('value')).resolves.toBe('second: value');
+            await Promise.resolve();
+            expect(show).toHaveBeenCalledTimes(2);
+            expect(close).toHaveBeenCalledTimes(2);
+
+            const pending = second.pending();
+            pending.cancel();
+            await expect(pending).rejects.toMatchObject({ message: 'FLOW_CANCELLED' });
+            expect(close).toHaveBeenCalledTimes(3);
+
+            const another = second.pending();
+            second.pending.cancel();
+            await expect(another).rejects.toMatchObject({ message: 'FLOW_CANCELLED' });
+            expect(close).toHaveBeenCalledTimes(4);
+        } finally {
+            if (previous) Object.defineProperty(globalThis, 'Notification', previous);
+            else Reflect.deleteProperty(globalThis, 'Notification');
+        }
+    });
+});
 
 describe('Persist base', () => {
     class TestModel extends BaseModel {

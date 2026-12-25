@@ -267,6 +267,21 @@ export class MultipleRepository extends Stream<Repository>(RepositoryModel) {
 export default new MultipleRepository();
 ```
 
+### Async state decorators
+
+`@toggle()` and `@toggleNotification()` support both async methods and
+instance function fields, including arrow functions. Decorated `latest` fields
+retain their own and their returned promises' `cancel()` methods:
+
+```typescript
+import { BaseModel, toggle } from 'mobx-restful';
+
+class SearchModel extends BaseModel {
+    @toggle('downloading')
+    search = async (url: string) => fetch(url);
+}
+```
+
 ### Data Persistence
 
 `@persist()` & `restore()` functions give us a declarative way to save & restore data to/from [IndexedBD][8], such as these following examples:
