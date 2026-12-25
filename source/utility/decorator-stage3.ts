@@ -5,7 +5,7 @@ import { BaseModel } from '../Base';
 import { Filter, ListModel, PageData } from '../List';
 import { DataObject, RESTClient } from './type';
 
-type AsyncMethod<T> = (this: T, ...data: any[]) => Promise<any>;
+export type AsyncMethod<T> = (this: T, ...data: any[]) => Promise<any>;
 
 function withCleanup<R>(invoke: () => Promise<R>, cleanup: () => void): Promise<R> {
     try {
