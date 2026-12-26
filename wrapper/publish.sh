@@ -5,6 +5,8 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 cd "$SCRIPT_DIR"
 
+pnpm i -r --frozen-lockfile
+
 # Iterate through all subdirectories
 for dir in */; do
     # Remove trailing slash
@@ -16,7 +18,6 @@ for dir in */; do
         echo "========================================="
 
         cd "$dir_name"
-        pnpm i --frozen-lockfile
         npm publish
 
         if [ $? -eq 0 ]; then

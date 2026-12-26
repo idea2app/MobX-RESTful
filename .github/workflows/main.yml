@@ -21,7 +21,7 @@ jobs:
                   registry-url: https://registry.npmjs.org
                   cache: pnpm
             - name: Install Dependencies
-              run: pnpm i --frozen-lockfile
+              run: pnpm i -r --frozen-lockfile
 
             - name: Build & Publish the core package
               run: |

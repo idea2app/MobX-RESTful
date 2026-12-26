@@ -1,3 +1,5 @@
+import { describe, it } from 'node:test';
+import { expect } from 'expect';
 import { isEmpty, buildURLData, mergeStream } from 'web-utility';
 import { components } from '@octokit/openapi-types';
 
@@ -21,11 +23,9 @@ describe('List model', () => {
                 `${this.baseURI}?${buildURLData({ page, per_page })}`
             );
             const [_, organization] = this.baseURI.split('/');
-            const {
-                body: { public_repos }
-            } = await this.client.get<Organization>(`orgs/${organization}`);
+            const { body: org } = await this.client.get<Organization>(`orgs/${organization}`);
 
-            return { pageData: body, totalCount: public_repos };
+            return { pageData: body!, totalCount: org!.public_repos };
         }
     }
     describe('Single List model', () => {
@@ -143,42 +143,55 @@ describe('List model', () => {
         // Type checking for now
     });
 
+    it('returns a cached page in a buffered list', async () => {
+        class CachedModel extends Buffer<Repository>(RepositoryModel) {
+            client = client;
+            baseURI = 'orgs/idea2app/repos';
+
+            async loadPage(page: number) {
+                return { pageData: [{ id: page } as Repository], totalCount: 2 };
+            }
+        }
+        const store = new CachedModel();
+        const cached = [{ id: 1 } as Repository];
+
+        store.pageList = [cached];
+
+        expect(await store.getList({}, 1)).toEqual(cached);
+    });
+
     describe('Multiple List model', () => {
         class MultipleRepositoryModel extends Stream<Repository>(RepositoryModel) {
             declare baseURI: string;
             client = client;
 
             async *getOrgRepos() {
-                const {
-                    body: { public_repos }
-                } = await this.client.get<Organization>('orgs/idea2app');
+                const { body: org } = await this.client.get<Organization>('orgs/idea2app');
 
-                this.totalCount = public_repos;
+                this.totalCount = org!.public_repos;
 
                 for (let i = 1; ; i++) {
                     const { body } = await this.client.get<Repository[]>(
                         'orgs/idea2app/repos?page=' + i
                     );
-                    if (!body[0]) break;
+                    if (!body![0]) break;
 
-                    yield* body;
+                    yield* body!;
                 }
             }
 
             async *getUserRepos() {
-                const {
-                    body: { public_repos }
-                } = await this.client.get<User>('users/TechQuery');
+                const { body: user } = await this.client.get<User>('users/TechQuery');
 
-                this.totalCount = public_repos;
+                this.totalCount = user!.public_repos;
 
                 for (let i = 1; ; i++) {
                     const { body } = await this.client.get<Repository[]>(
                         'users/TechQuery/repos?page=' + i
                     );
-                    if (!body[0]) break;
+                    if (!body![0]) break;
 
-                    yield* body;
+                    yield* body!;
                 }
             }
 
