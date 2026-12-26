@@ -102,5 +102,5 @@ export class ArticlePage extends HTMLElement {
 [1]: https://mobx.js.org/
 [2]: https://supabase.io/
 [3]: https://libraries.io/npm/mobx-supabase
-[4]: https://www.npmjs.com/package/mobx-supabase
+[4]: https://npm.im/mobx-supabase
 [5]: https://github.com/EasyWebApp/WebCell

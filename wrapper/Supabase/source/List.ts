@@ -12,7 +12,7 @@ export abstract class SupabaseListModel<
             ? this.client.patch<D>(`${this.baseURI}?id=eq.${id}`, data, header)
             : this.client.post<D>(this.baseURI, data, header));
 
-        return (this.currentOne = body);
+        return (this.currentOne = body!);
     }
 
     /**
@@ -33,6 +33,6 @@ export abstract class SupabaseListModel<
         );
         const [, count] = (headers['Content-Range'] as string).split('/');
 
-        return { totalCount: +count, pageData: body };
+        return { totalCount: +count, pageData: body! };
     }
 }

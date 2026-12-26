@@ -35,10 +35,10 @@ export class UserModel<
         await this.restored;
 
         request.headers = {
-            ...request.headers,
-            'Strapi-Response-Format': 'v4'
+            'Strapi-Response-Format': 'v4',
+            ...(this.jwt ? { Authorization: `Bearer ${this.jwt}` } : {}),
+            ...request.headers
         };
-        if (this.jwt) request.headers['Authorization'] = `Bearer ${this.jwt}`;
 
         return next();
     });
@@ -90,7 +90,7 @@ export class UserModel<
     async getOne(id: IDType) {
         const { body } = await this.client.get<D>(`users/${id}`);
 
-        return (this.currentOne = body);
+        return (this.currentOne = body!);
     }
 
     @toggle('uploading')
@@ -110,7 +110,7 @@ export class UserModel<
             this.client.get<number>(`${this.baseURI}/count?${query}`),
             this.client.get<D[]>(`${this.baseURI}?${query}`)
         ]);
-        return { pageData, totalCount };
+        return { pageData: pageData!, totalCount };
     }
 
     @toggle('uploading')

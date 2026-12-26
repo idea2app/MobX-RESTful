@@ -2,6 +2,7 @@ pnpm-workspace.yaml
 wrapper/
 test/
 .env
+.swcrc
 .parcel*
 docs/
 .husky/

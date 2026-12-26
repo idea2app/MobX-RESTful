@@ -57,14 +57,14 @@ export abstract class BaseListModel<D extends DataObject> extends BaseModel {
             ? this.client.patch<D>(`${this.baseURI}/${id}`, data)
             : this.client.post<D>(this.baseURI, data));
 
-        return (this.currentOne = body);
+        return (this.currentOne = body!);
     }
 
     @toggle('downloading')
     async getOne(id: IDType) {
         const { body } = await this.client.get<D>(`${this.baseURI}/${id}`);
 
-        return (this.currentOne = body);
+        return (this.currentOne = body!);
     }
 
     @toggle('uploading')

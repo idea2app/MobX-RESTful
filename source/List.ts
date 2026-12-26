@@ -41,7 +41,7 @@ export abstract class ListModel<
 
     @computed
     get pageCount() {
-        return Math.ceil(this.totalCount / this.pageSize) || this.pageList.length;
+        return Math.ceil((this.totalCount ?? NaN) / this.pageSize) || this.pageList.length;
     }
 
     @computed
@@ -60,7 +60,7 @@ export abstract class ListModel<
 
     @computed
     get noMore() {
-        return this.pageIndex * this.pageSize >= this.totalCount;
+        return this.pageIndex * this.pageSize >= (this.totalCount ?? NaN);
     }
 
     @observable
@@ -217,10 +217,13 @@ export abstract class ListModel<
             index = this.indexOf(id);
         const { pageData } = await this.loadPage(allItems.length + 1, 1, filter);
 
+        const totalCount = this.totalCount ?? NaN;
+        this.totalCount = totalCount - 1;
+
         return this.restoreList({
             pageIndex,
             allItems: [...allItems.slice(0, index), ...allItems.slice(index + 1), ...pageData],
-            totalCount: this.totalCount--
+            totalCount
         });
     }
 
@@ -237,7 +240,7 @@ export function Buffer<
     M extends AbstractClass<ListModel<D, F>> = AbstractClass<ListModel<D, F>>
 >(Super: M) {
     abstract class BufferListMixin extends Super {
-        pendingList: ReturnType<ListModel<D, F>['loadPage']>[] = [];
+        pendingList: (ReturnType<ListModel<D, F>['loadPage']> | undefined)[] = [];
 
         clearList() {
             super.clearList();
@@ -259,18 +262,22 @@ export function Buffer<
         ): Promise<D[]> {
             const currentIndex = pageIndex - 1;
 
-            if (this.pendingList[currentIndex]) {
-                const { pageData } = await this.pendingList[currentIndex];
+            const pending = this.pendingList[currentIndex];
+
+            if (pending) {
+                const { pageData } = await pending;
 
                 this.turnTo(pageIndex, pageSize);
 
                 return pageData;
             }
 
-            if (this.pageList[currentIndex]) {
+            let list = this.pageList[currentIndex];
+
+            if (list) {
                 this.turnTo(pageIndex, pageSize);
             } else {
-                var list = await super.getList(filter, pageIndex, pageSize);
+                list = await super.getList(filter, pageIndex, pageSize);
             }
 
             const nextIndex = pageIndex + 1;

@@ -1,6 +1,6 @@
 {
     "name": "mobx-supabase",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "license": "LGPL-3.0",
     "author": "shiy2008@gmail.com",
     "keywords": [],
@@ -8,16 +8,16 @@
     "types": "dist/index.d.ts",
     "main": "dist/index.js",
     "dependencies": {
-        "@swc/helpers": "^0.5.23",
-        "koajax": "^3.3.0",
+        "@swc/helpers": "^0.5.24",
+        "koajax": "^3.3.4",
         "mobx-restful": "workspace:^",
-        "web-utility": "^4.7.2"
+        "web-utility": "^4.8.4"
     },
     "devDependencies": {
         "@parcel/config-default": "~2.16.4",
         "@parcel/transformer-typescript-tsc": "~2.16.4",
         "parcel": "~2.16.4",
-        "typescript": "^5.9.3"
+        "typescript": "^6.0.3"
     },
     "browserslist": "> 0.5%, last 2 versions, not dead, IE 11",
     "scripts": {
