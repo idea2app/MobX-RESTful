@@ -1,11 +1,11 @@
 import { describe, it } from 'node:test';
 import { expect } from 'expect';
-import * as jest from 'jest-mock';
+import { fn } from 'jest-mock';
 import { CancellablePromise, configure, observable } from 'mobx';
 
 import { BaseModel, ignoreFlowCancellation, latest, latestScope, toggle, waitFor } from '../source';
 
-describe('latest', () => {
+describe('Latest wrappers', () => {
     it('ignores flow cancellation while preserving results and other errors', async () => {
         const run = latest(function* () {
             yield new Promise(() => {});
@@ -67,6 +67,7 @@ describe('latest', () => {
 
             load = latest(function* (this: Model, request: Promise<string>, suffix: string) {
                 const data: string = yield request;
+
                 return (this.state = data + suffix);
             });
         }
@@ -89,7 +90,7 @@ describe('latest', () => {
     });
 
     it('runs cleanup and rejects promptly even when the previous operation never settles', async () => {
-        const cleanup = jest.fn();
+        const cleanup = fn();
         const run = latest(function* (request: Promise<string>) {
             try {
                 return yield request;
@@ -155,7 +156,7 @@ describe('latest', () => {
     });
 
     it('cancels the active invocation through the wrapper', async () => {
-        const cleanup = jest.fn();
+        const cleanup = fn();
         const run = latest(function* () {
             try {
                 yield new Promise(() => {});
@@ -187,17 +188,17 @@ describe('latest', () => {
 
     it('propagates returned promise values and errors', async () => {
         const error = new Error('returned promise failed');
+
         const run = latest(function* (value: Promise<string>) {
             return value;
         });
-
         await expect(run(Promise.resolve('done'))).resolves.toBe('done');
         await expect(run(Promise.reject(error))).rejects.toBe(error);
     });
 
     it('defers cancellation requested while the generator is running', async () => {
         const gate = Promise.withResolvers<void>();
-        const cleanup = jest.fn();
+        const cleanup = fn();
         let result: CancellablePromise<void>;
         const run = latest(function* () {
             try {
@@ -221,7 +222,6 @@ describe('latest', () => {
             run.cancel();
             return 'obsolete';
         });
-
         await expect(run()).rejects.toMatchObject({ message: 'FLOW_CANCELLED' });
     });
 
@@ -230,7 +230,6 @@ describe('latest', () => {
             run.cancel();
             return Promise.reject(new Error('discarded result'));
         });
-
         await expect(run()).rejects.toMatchObject({ message: 'FLOW_CANCELLED' });
         await Promise.resolve();
     });
@@ -280,7 +279,7 @@ describe('latest', () => {
 
     it('cancels a scoped invocation during synchronous startup', async () => {
         const scope = latestScope();
-        const cleanup = jest.fn();
+        const cleanup = fn();
         const run = scope.wrap(function* () {
             try {
                 scope.cancel();
@@ -290,14 +289,13 @@ describe('latest', () => {
                 cleanup();
             }
         });
-
         await expect(run()).rejects.toMatchObject({ message: 'FLOW_CANCELLED' });
         expect(cleanup).toHaveBeenCalledTimes(1);
     });
 
     it('does not start a scoped invocation invalidated by previous cleanup', async () => {
         const scope = latestScope();
-        const started = jest.fn();
+        const started = fn();
         const run = scope.wrap(function* (value: string): Generator<Promise<void>, string, void> {
             started(value);
             if (value !== 'old') return value;
@@ -343,7 +341,6 @@ describe('latest', () => {
             run.cancel();
             throw error;
         });
-
         await expect(run()).rejects.toBe(error);
     });
 
@@ -365,10 +362,12 @@ describe('latest', () => {
     it('preserves this and isolates the scopes of separate model instances', async () => {
         class Model {
             readonly tasks = latestScope();
+
             @observable accessor state = '';
 
             load = this.tasks.wrap(function* (this: Model, value: Promise<string>) {
                 const data: string = yield value;
+
                 return (this.state = data);
             });
         }

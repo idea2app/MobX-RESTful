@@ -60,7 +60,7 @@
         "jest-mock": "^30.5.2",
         "jsdom": "^31.3.0",
         "lint-staged": "^17.7.1",
-        "mobx": "^7.1.8",
+        "mobx": "^7.1.9",
         "open-cli": "^9.0.0",
         "parcel": "~2.16.4",
         "prettier": "^3.10.3",
@@ -88,7 +88,8 @@
     },
     "scripts": {
         "prepare": "husky",
-        "test": "lint-staged  &&  tsc --noEmit -p test/tsconfig.json  &&  cross-env SWCRC=true node --require @swc-node/register --require fake-indexeddb/auto --require global-jsdom/register --test --test-timeout=20000 \"test/*.spec.ts\"",
+        "debug": "cross-env SWCRC=true node --require @swc-node/register --require fake-indexeddb/auto --require global-jsdom/register --test \"test/*.spec.ts\"",
+        "test": "lint-staged  &&  tsc --noEmit -p test/tsconfig.json  &&  npm run debug",
         "pack-dist": "tsc --emitDeclarationOnly  &&  parcel build --no-cache",
         "build": "rm -rf .parcel-cache/ dist/ docs/  &&  typedoc source/  &&  npm run pack-dist",
         "start": "typedoc source/  &&  open-cli docs/index.html",

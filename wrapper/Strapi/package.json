@@ -37,7 +37,7 @@
         "@parcel/transformer-typescript-tsc": "~2.16.4",
         "@parcel/transformer-typescript-types": "~2.16.4",
         "@types/qs": "^6.15.1",
-        "mobx": "^7.1.8",
+        "mobx": "^7.1.9",
         "parcel": "~2.16.4",
         "typescript": "~6.0.3"
     },

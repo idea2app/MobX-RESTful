@@ -35,9 +35,9 @@ export class UserModel<
         await this.restored;
 
         request.headers = {
-            ...request.headers,
             'Strapi-Response-Format': 'v4',
-            ...(this.jwt ? { Authorization: `Bearer ${this.jwt}` } : {})
+            ...(this.jwt ? { Authorization: `Bearer ${this.jwt}` } : {}),
+            ...request.headers
         };
 
         return next();

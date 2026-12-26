@@ -5,7 +5,7 @@ import { describe, it } from 'node:test';
 import { Blob } from 'buffer';
 import { expect } from 'expect';
 import { get } from 'idb-keyval';
-import * as jest from 'jest-mock';
+import { fn } from 'jest-mock';
 import { observable } from 'mobx';
 import { sleep } from 'web-utility';
 
@@ -25,14 +25,13 @@ import { client } from './service';
 describe('toggleNotification', () => {
     it('supports detached instance functions and prototype methods', async () => {
         const permission = Promise.withResolvers<NotificationPermission>();
-        const requestPermission = jest
-            .fn<() => Promise<NotificationPermission>>()
+        const requestPermission = fn<() => Promise<NotificationPermission>>()
             .mockReturnValueOnce(permission.promise)
             .mockResolvedValueOnce('granted')
             .mockResolvedValueOnce('denied')
             .mockResolvedValue('granted');
-        const show = jest.fn();
-        const close = jest.fn();
+        const show = fn();
+        const close = fn();
         const previous = Object.getOwnPropertyDescriptor(globalThis, 'Notification');
 
         class TestNotification {
@@ -56,7 +55,7 @@ describe('toggleNotification', () => {
                     super();
                 }
 
-                @toggleNotification<Model>(model => model.name)
+                @toggleNotification<Model>(({ name }) => name)
                 run = async (value: string) => `${this.name}: ${value}`;
 
                 @toggleNotification<Model>('method')
@@ -73,11 +72,10 @@ describe('toggleNotification', () => {
             const second = new Model('second');
             const run = first.run;
 
-            await expect(run('value')).resolves.toBe('first: value');
+            const result = run('value');
             expect(show).not.toHaveBeenCalled();
             permission.resolve('granted');
-            await permission.promise;
-            await Promise.resolve();
+            await expect(result).resolves.toBe('first: value');
             expect(show).toHaveBeenCalledWith('first');
             expect(close).toHaveBeenCalledTimes(1);
 

@@ -51,8 +51,8 @@ function decorateAsyncMethod<T>(wrap: (origin: AsyncMethod<T>) => AsyncMethod<T>
     return decorate;
 }
 
-export function toggle<T extends BaseModel>(property: TypeKeys<T, boolean | number>) {
-    return decorateAsyncMethod<T>(
+export const toggle = <T extends BaseModel>(property: TypeKeys<T, boolean | number>) =>
+    decorateAsyncMethod<T>(
         origin =>
             function (this: T, ...data: any[]) {
                 try {
@@ -77,12 +77,10 @@ export function toggle<T extends BaseModel>(property: TypeKeys<T, boolean | numb
                 }
             }
     );
-}
-
-export function toggleNotification<T extends BaseModel>(
+export const toggleNotification = <T extends BaseModel>(
     message: string | ((instance: T) => string)
-) {
-    return decorateAsyncMethod<T>(
+) =>
+    decorateAsyncMethod<T>(
         origin =>
             function (this: T, ...data: any[]) {
                 try {
@@ -94,17 +92,13 @@ export function toggleNotification<T extends BaseModel>(
                     });
                     return withCleanup(
                         () => origin.apply(this, data),
-                        () => {
-                            notification.then(notification => notification?.close());
-                        }
+                        () => notification.then(notification => notification?.close())
                     );
                 } catch (error) {
                     return Promise.reject(error);
                 }
             }
     );
-}
-
 export interface PersistMeta<V = any, S = any> {
     key: string;
     value?: V | S;

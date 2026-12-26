@@ -40,74 +40,6 @@ npm install koajax mobx mobx-restful
 }
 ```
 
-### Latest async operation
-
-`latest`, inspired by [Redux-Saga's `takeLatest`][11],
-wraps a generator in a MobX flow. A new call cancels the previous call of the same
-wrapped function, so an older result cannot overwrite the latest state.
-
-```typescript
-import { observable } from 'mobx';
-import { latest, waitFor } from 'mobx-restful';
-
-class SearchModel {
-    @observable accessor result = '';
-
-    search = latest(function* (this: SearchModel, request: Promise<string>) {
-        const result = yield* waitFor(request);
-        return (this.result = result);
-    });
-}
-```
-
-`yield* waitFor(promise)` infers the resolved value's TypeScript type.
-
-The returned promise has MobX's `cancel()` method. Cancelled calls reject with
-`FlowCancellationError`; use `isFlowCancellationError` from MobX when handling
-expected cancellations, or `ignoreFlowCancellation(promise)` to suppress only
-that error while preserving successful results and other errors. Cancellation
-runs the generator's `finally` block and
-prevents it from resuming normally, but does not abort an ordinary underlying
-promise or wait for asynchronous cleanup. Each wrapper tracks its own calls;
-define it as an instance field to isolate model instances.
-
-Call `search.cancel()` to cancel its current invocation without starting another.
-For several independent operations that must also support a shared reset, use
-`latestScope`:
-
-```typescript
-import { latestScope } from 'mobx-restful';
-
-class SessionModel {
-    private readonly tasks = latestScope();
-
-    restore = this.tasks.wrap(function* (this: SessionModel) {
-        return yield restoreSession();
-    });
-
-    signIn = this.tasks.wrap(function* (this: SessionModel) {
-        return yield signIn();
-    });
-
-    reset() {
-        this.tasks.cancel();
-    }
-}
-```
-
-Calling a scoped function cancels only its own previous invocation. Cancelling
-the scope cancels all invocations active at that moment; tasks started by their
-cleanup are not included. Cancellation requested during synchronous generator
-execution takes effect when the generator yields or returns. Code that modifies
-shared state in `finally` must still check whether the task is current.
-
-### Tests
-
-`npm test` type-checks the tests before using the Node.js test runner with SWC and jsdom. Tests can use
-Jest-style `describe`, `it`, `test` and lifecycle hooks imported from `node:test`,
-`expect` from `expect`, and `jest.fn` / `jest.spyOn` from `jest-mock`.
-Jest's module mocking and fake timer APIs are not provided.
-
 ### Simple List
 
 #### `model/client.ts`
@@ -271,11 +203,12 @@ export class MultipleRepository extends Stream<Repository>(RepositoryModel) {
 export default new MultipleRepository();
 ```
 
-### Async state decorators
+### `@toggle()` Async states
 
-`@toggle()` and `@toggleNotification()` support both async methods and
-instance function fields, including arrow functions. Decorated `latest` fields
-retain their own and their returned promises' `cancel()` methods:
+`@toggle()` updates a boolean or numeric property while an async operation runs.
+It sets a boolean to `true` and resets it to `false` when the operation settles;
+for a numeric property, it increments on entry and decrements on completion,
+allowing concurrent operations to be counted.
 
 ```typescript
 import { BaseModel, toggle } from 'mobx-restful';
@@ -285,6 +218,92 @@ class SearchModel extends BaseModel {
     search = async (url: string) => fetch(url);
 }
 ```
+
+It supports async methods and instance function fields, including arrow functions.
+Decorated `latest` fields retain their own and their returned promises' `cancel()`
+methods.
+
+### `@toggleNotification()` with Web API
+
+`@toggleNotification()` requests browser notification permission when an async
+operation starts. If permission is granted, it shows a notification and closes it
+when the operation settles. Pass a message string or a function that receives the
+model instance and returns a message.
+
+```typescript
+import { BaseModel, toggleNotification } from 'mobx-restful';
+
+class DownloadModel extends BaseModel {
+    @toggleNotification('Downloading')
+    download = (url: string) => fetch(url);
+}
+```
+
+It supports async methods and instance function fields, including arrow functions.
+Decorated `latest` fields retain their own and their returned promises' `cancel()`
+methods.
+
+### Latest async operation
+
+`latest`, inspired by [Redux-Saga's `takeLatest`][11],
+wraps a generator in a MobX flow. A new call cancels the previous call of the same
+wrapped function, so an older result cannot overwrite the latest state.
+
+```typescript
+import { observable } from 'mobx';
+import { latest, waitFor } from 'mobx-restful';
+
+class SearchModel {
+    @observable accessor result = '';
+
+    search = latest(function* (this: SearchModel, request: Promise<string>) {
+        const result = yield* waitFor(request);
+
+        return (this.result = result);
+    });
+}
+```
+
+`yield* waitFor(promise)` infers the resolved value's TypeScript type.
+
+The returned promise has MobX's `cancel()` method. Cancelled calls reject with
+`FlowCancellationError`; use `isFlowCancellationError` from MobX when handling
+expected cancellations, or `ignoreFlowCancellation(promise)` to suppress only
+that error while preserving successful results and other errors. Cancellation
+runs the generator's `finally` block and
+prevents it from resuming normally, but does not abort an ordinary underlying
+promise or wait for asynchronous cleanup. Each wrapper tracks its own calls;
+define it as an instance field to isolate model instances.
+
+Call `method.cancel()` to cancel its current invocation without starting another.
+For several independent operations that must also support a shared reset, use
+`latestScope`:
+
+```typescript
+import { latestScope } from 'mobx-restful';
+
+class SessionModel {
+    private readonly tasks = latestScope();
+
+    restore = this.tasks.wrap(function* (this: SessionModel) {
+        return yield restoreSession();
+    });
+
+    signIn = this.tasks.wrap(function* (this: SessionModel) {
+        return yield signIn();
+    });
+
+    reset() {
+        this.tasks.cancel();
+    }
+}
+```
+
+Calling a scoped function cancels only its own previous invocation. Cancelling
+the scope cancels all invocations active at that moment; tasks started by their
+cleanup are not included. Cancellation requested during synchronous generator
+execution takes effect when the generator yields or returns. Code that modifies
+shared state in `finally` must still check whether the task is current.
 
 ### Data Persistence
 
