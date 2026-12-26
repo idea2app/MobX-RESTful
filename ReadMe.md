@@ -48,21 +48,25 @@ wrapped function, so an older result cannot overwrite the latest state.
 
 ```typescript
 import { observable } from 'mobx';
-import { latest } from 'mobx-restful';
+import { latest, waitFor } from 'mobx-restful';
 
 class SearchModel {
     @observable accessor result = '';
 
     search = latest(function* (this: SearchModel, request: Promise<string>) {
-        const result: string = yield request;
+        const result = yield* waitFor(request);
         return (this.result = result);
     });
 }
 ```
 
+`yield* waitFor(promise)` infers the resolved value's TypeScript type.
+
 The returned promise has MobX's `cancel()` method. Cancelled calls reject with
 `FlowCancellationError`; use `isFlowCancellationError` from MobX when handling
-expected cancellations. Cancellation runs the generator's `finally` block and
+expected cancellations, or `ignoreFlowCancellation(promise)` to suppress only
+that error while preserving successful results and other errors. Cancellation
+runs the generator's `finally` block and
 prevents it from resuming normally, but does not abort an ordinary underlying
 promise or wait for asynchronous cleanup. Each wrapper tracks its own calls;
 define it as an instance field to isolate model instances.

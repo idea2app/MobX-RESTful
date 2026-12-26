@@ -3,9 +3,39 @@ import { expect } from 'expect';
 import * as jest from 'jest-mock';
 import { CancellablePromise, configure, observable } from 'mobx';
 
-import { BaseModel, latest, latestScope, toggle } from '../source';
+import { BaseModel, ignoreFlowCancellation, latest, latestScope, toggle, waitFor } from '../source';
 
 describe('latest', () => {
+    it('ignores flow cancellation while preserving results and other errors', async () => {
+        const run = latest(function* () {
+            yield new Promise(() => {});
+        });
+        const result = run();
+        const handled = ignoreFlowCancellation(result);
+        const error = new Error('failed');
+
+        result.cancel();
+
+        await expect(handled).resolves.toBeUndefined();
+        await expect(ignoreFlowCancellation(Promise.resolve('done'))).resolves.toBe('done');
+        await expect(ignoreFlowCancellation(Promise.reject(error))).rejects.toBe(error);
+    });
+
+    it('infers yielded promise values and propagates rejections', async () => {
+        const run = latest(function* (request: Promise<string>) {
+            const text = yield* waitFor(request);
+            const count = yield* waitFor(Promise.resolve(text.length));
+            // @ts-expect-error The resolved string is not a number.
+            const invalid: number = text;
+            void invalid;
+            return count;
+        });
+        const error = new Error('request failed');
+
+        await expect(run(Promise.resolve('hello'))).resolves.toBe(5);
+        await expect(run(Promise.reject(error))).rejects.toBe(error);
+    });
+
     it('keeps task and promise cancellation when decorated as a field', async () => {
         class Model extends BaseModel {
             @toggle('downloading')

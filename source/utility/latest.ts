@@ -1,4 +1,13 @@
-import { CancellablePromise, flow, FlowCancellationError } from 'mobx';
+import { CancellablePromise, flow, FlowCancellationError, isFlowCancellationError } from 'mobx';
+
+export const ignoreFlowCancellation = (promise: Promise<unknown>) =>
+    promise.catch(error => {
+        if (!isFlowCancellationError(error)) throw error;
+    });
+
+export function* waitFor<T>(promise: Promise<T>): Generator<Promise<T>, Awaited<T>, Awaited<T>> {
+    return yield promise;
+}
 
 /**
  * Run only the latest invocation of a generator, cancelling the previous MobX flow.
